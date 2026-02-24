@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         Role     @default(DOCTOR)
+  doctorId     String?
+  doctor       Doctor?  @relation(fields: [doctorId], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Doctor {
+  id               String            @id @default(cuid())
+  name             String            @unique
+  users            User[]
+  leaveAssignments LeaveAssignment[]
+  leaveRequests    LeaveRequest[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+}
+
+model LeaveAssignment {
+  id        String    @id @default(cuid())
+  doctorId  String
+  doctor    Doctor    @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  date      DateTime
+  leaveType LeaveType
+  slot      Int
+  createdAt DateTime  @default(now())
+
+  @@unique([doctorId, date, leaveType])
+  @@unique([date, leaveType, slot])
+}
+
+model LeaveRequest {
+  id        String        @id @default(cuid())
+  doctorId  String
+  doctor    Doctor        @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  leaveType LeaveType
+  startDate DateTime
+  endDate   DateTime
+  status    RequestStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+enum Role {
+  ADMIN
+  DOCTOR
+}
+
+enum LeaveType {
+  EL
+  CCL
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  CANCELLED
+}
